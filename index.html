@@ -59,6 +59,7 @@
   table { border-collapse: separate; border-spacing: 0; min-width: 100%; }
   th, td { height: 44px; padding: 0 12px; border-bottom: 1px solid #f0f0f0; white-space: nowrap; text-align: left; background: #fff; font-weight: 400; }
   th { position: sticky; top: 0; z-index: 2; background: #fafafa; color: #1f1f1f; }
+  tr.g1 td { background: #f7fbff; }
   tr:hover td { background: #fafafa; }
   td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
   .op { color: #1677ff; background: none; border: none; padding: 0 8px 0 0; }
@@ -246,13 +247,18 @@ const FILTERS = [
 const MONEY = { origAmt: "currency", stdAmt: "CNY", payAmt: "currency", writeOff: "currency", recAmt: "recCur" };
 
 function row(p) {
-  return Object.assign({
+  const merged = Object.assign({
     dept: DASH, payee: DASH, currency: "CNY", origAmt: DASH, stdAmt: DASH, payAmt: DASH, writeOff: DASH,
-    costDept: DASH, applyNo: DASH, channel: "线下支付", recAcc: "****5678", payAcc: "****1234", payer: "招商银行基本户",
-    receipt: "未回单", flow: DASH, rate: DASH, recCur: DASH, recAmt: DASH, fx: DASH,
-    accDate: DASH, closeStatus: DASH, closeTime: DASH, closeUser: DASH,
+    costDept: DASH, applyNo: DASH, channel: "线下支付", recAcc: "****5678", payAcc: "****1234",
+    receipt: "未回单", flow: DASH, rate: "1", fx: DASH,
+    closeStatus: "未结账", closeTime: DASH, closeUser: DASH,
     push: DASH, pushTime: DASH, fail: DASH, kdName: DASH, kdId: DASH, kd: [], assets: []
   }, p);
+  if (!Object.prototype.hasOwnProperty.call(p, "payer")) merged.payer = merged.org || DASH;
+  if (!Object.prototype.hasOwnProperty.call(p, "accDate")) merged.accDate = merged.bizDate || DASH;
+  if (!Object.prototype.hasOwnProperty.call(p, "recCur")) merged.recCur = merged.currency || DASH;
+  if (!Object.prototype.hasOwnProperty.call(p, "recAmt")) merged.recAmt = merged.payAmt;
+  return merged;
 }
 
 const ROWS = [
@@ -269,14 +275,17 @@ const ROWS = [
   row({ code:"HS2026112400000003", scene:"资金调拨【同资金主体】", bizType:"其他", feeType:"资金_内部调拨", template:"资金调拨付款单", source:"F26000066", reason:"基本户转一般户", org:ORGS[0], submitter:"王五", dept:"财务部", payee:ORGS[0], origAmt:"50000.00", stdAmt:"50000.00", payAmt:"50000.00", costDept:"财务部", rate:"1", recCur:"CNY", recAmt:"50000.00", bizDate:"2026-11-24", accDate:"2026-11-24", closeStatus:"已结账", closeTime:"2026-12-03 10:15:22", closeUser:"李四", push:"推送成功", pushTime:"2026-11-24 11:06:02", kdName:"银行转账单", kdId:"100234", receipt:"已回单", flow:"FT202611240066", kd:[
     { date:"2026-11-24", name:"银行转账单", no:"YHZZ000234", id:"100234", status:"推送成功", time:"2026-11-24 11:06:02", reason:"-" }
   ] }),
-  row({ code:"HS2026112300000002", scene:"资金调拨【不同资金主体】", bizType:"其他", feeType:"资金_内部调拨", template:"资金调拨付款单", source:"F26000052", reason:"深圳调上海", org:ORGS[0], submitter:"赵六", dept:"财务部", payee:ORGS[1], origAmt:"80000.00", stdAmt:"80000.00", payAmt:"80000.00", costDept:"财务部", recCur:"CNY", recAmt:"80000.00", bizDate:"2026-11-23", accDate:"2026-11-23", closeStatus:"未结账", push:"推送中", kd:[
-    { date:"2026-11-23", name:"-", no:"-", id:"-", status:"推送中", time:"-", reason:"-" }
+  row({ code:"HS2026112300000002", scene:"资金调拨【不同资金主体】", bizType:"其他", feeType:"资金_内部调拨", template:"资金调拨付款单", source:"F26000052", reason:"深圳调上海", org:ORGS[0], submitter:"赵六", dept:"财务部", payee:ORGS[1], origAmt:"80000.00", stdAmt:"80000.00", payAmt:"80000.00", costDept:"财务部", rate:"1", recCur:"CNY", recAmt:"80000.00", bizDate:"2026-11-23", accDate:"2026-11-23", closeStatus:"未结账", push:"推送成功", pushTime:"2026-11-23 16:01:20", kdName:"资金调拨付款单、资金调拨收款单", kdId:"100301、100302", receipt:"已回单", flow:"FT202611230052", kd:[
+    { date:"2026-11-23", name:"资金调拨付款单", no:"ZJDB000301", id:"100301", status:"推送成功", time:"2026-11-23 16:01:02", reason:"-" },
+    { date:"2026-11-23", name:"资金调拨收款单", no:"ZJDB000302", id:"100302", status:"推送成功", time:"2026-11-23 16:01:20", reason:"-" }
   ] }),
-  row({ code:"HS2026112200000001", scene:"固定资产", bizType:"设备及工程款付款", feeType:"资产_电子设备_笔记本电脑", template:"固定资产报销单", source:"B26000901", reason:"研发笔记本", org:ORGS[0], submitter:"张三", dept:"财务部", payee:"联想科技有限公司", origAmt:"8999.00", stdAmt:"8999.00", payAmt:"8999.00", costDept:"研发部", bizDate:"2026-11-22", accDate:"2026-11-22", closeStatus:"未结账", push:"推送失败", pushTime:"2026-11-22 19:10:08", fail:"未达到推送条件：第 2 行折旧方法", kd:[
-    { date:"2026-11-22", asset:"FA-2026-001", name:"-", no:"-", id:"-", status:"推送失败", time:"2026-11-22 19:10:08", reason:"未达到推送条件：第 2 行折旧方法" }
+  row({ code:"HS2026112200000001", scene:"固定资产", bizType:"设备及工程款付款", feeType:"资产_电子设备_笔记本电脑", template:"固定资产报销单", source:"B26000901", reason:"研发笔记本", org:ORGS[0], submitter:"张三", dept:"财务部", payee:"联想科技有限公司", origAmt:"11399.00", stdAmt:"11399.00", payAmt:"11399.00", costDept:"研发部", bizDate:"2026-11-22", accDate:"2026-11-22", closeStatus:"未结账", push:"推送失败", pushTime:"2026-11-22 19:10:08", fail:"未达到推送条件：资产类别", kdName:"资产卡片", kdId:"200011", receipt:"已回单", flow:"FT202611220001", kd:[
+    { date:"2026-11-22", asset:"FA-2026-001", name:"资产卡片", no:"HS2026112200000001-FA-2026-001", id:"200011", status:"推送成功", time:"2026-11-22 19:08:01", reason:"-" },
+    { date:"2026-11-22", asset:"FA-2026-002", name:"-", no:"-", id:"-", status:"推送失败", time:"2026-11-22 19:10:08", reason:"未达到推送条件：资产类别" }
   ], assets:[
-    ["FA-2026-001","笔记本电脑","电子设备","1","台","8999.00","0.00","3","平均年限法","2026-11-22","研发部","100","折旧费"],
-    ["FA-2026-002","显示器","电子设备","2","台","2400.00","0.00","3","","2026-11-22","研发部","100","折旧费"]
+    ["FA-2026-001","笔记本电脑","电子设备","1","台","8999.00","449.95","3","平均年限法","研发部","60","折旧费用"],
+    ["FA-2026-001","笔记本电脑","电子设备","1","台","8999.00","449.95","3","平均年限法","测试部","40","折旧费用"],
+    ["FA-2026-002","显示器","电子设备","2","台","2400.00","120.00","3","平均年限法","研发部","100","折旧费用"]
   ] }),
   row({ code:"HS2026112100000009", scene:"换汇", bizType:"其他", feeType:"资金_换汇", template:"换汇付款单", source:"F26000021", reason:"主体未取到", org:ORGS[0], submitter:"李四", dept:"财务部", payee:DASH, currency:"USD", origAmt:"50.00", stdAmt:"355.00", payAmt:"50.00", costDept:"财务部", recCur:"CNY", recAmt:"355.00", fx:"USD-CNY", bizDate:"2026-11-21", push:DASH, fail:"资金主体缺失", recAcc:DASH }),
   row({ code:"HS2026112000000010", scene:"费用报销", bizType:"推广费", feeType:"差旅费_交通费_机票", template:"费用报销单", source:"B26000811", reason:"客户晚餐", org:ORGS[1], submitter:"王五", dept:"销售部", payee:"王五", currency:"HKD", origAmt:"3000.00", stdAmt:"2750.00", payAmt:"3000.00", costDept:"销售部", applyNo:"SQ20261118008", bizDate:"2026-11-20" })
@@ -485,15 +494,11 @@ function openKingdee(r) {
     <div class="ft"><button class="btn" data-close>关闭</button></div></div>`);
 }
 
-function assetBad(a) {
-  const [code, name, cat, , , orig, , years, method, , dept, , item] = a;
-  return [code, name, cat, orig, years, method, dept, item].some(v => v === "" || v == null);
-}
 function openAsset(r) {
-  const body = r.assets.map(a => `<tr class="${assetBad(a) ? "bad" : ""}">${a.map(v => `<td>${v === "" ? "" : v}</td>`).join("")}</tr>`).join("");
+  const body = r.assets.map(a => `<tr>${a.map(v => `<td>${v === "" ? "" : v}</td>`).join("")}</tr>`).join("");
   openModal(`<div class="dialog" style="width:1100px"><div class="head"><span>固定资产明细 ${r.code}</span><button class="x" data-close>×</button></div>
-    <div class="bd"><table><thead><tr><th>资产编码</th><th>资产名称</th><th>资产类别</th><th>数量</th><th>计量单位</th><th>资产原值</th><th>预计残值</th><th>默认使用年限（年）</th><th>折旧方法</th><th>入账日期</th><th>费用承担部门</th><th>分配比例（%）</th><th>折旧费用项目</th></tr></thead><tbody>${body}</tbody></table>
-    <p style="color:#8c8c8c">标红行缺少资产编码、资产名称、资产类别、资产原值、默认使用年限、折旧方法、费用承担部门或折旧费用项目。整张台账不保存金蝶单据。</p></div>
+    <div class="bd"><table><thead><tr><th>资产编码</th><th>资产名称</th><th>资产类别</th><th>数量</th><th>计量单位</th><th>资产原值</th><th>预计残值</th><th>默认使用年限（年）</th><th>折旧方法</th><th>费用承担部门</th><th>分配比例（%）</th><th>折旧费用项目</th></tr></thead><tbody>${body}</tbody></table>
+    <p style="color:#8c8c8c">预计残值 = 资产原值 × 5%。折旧方法固定为平均年限法，折旧费用项目固定为折旧费用。默认使用年限按资产类别映射，电子设备为 3 年。同一资产编码多个部门时，一个部门一行。</p></div>
     <div class="ft"><button class="btn" data-close>关闭</button></div></div>`);
 }
 
@@ -556,50 +561,82 @@ document.getElementById("btnQuery").onclick = () => { applied = JSON.parse(JSON.
 document.getElementById("btnReset").onclick = () => { draft = {}; applied = {}; page = 1; openDrop = ""; renderFilters(); renderGrid(); };
 document.getElementById("btnExpand").onclick = () => { expanded = !expanded; openDrop = ""; renderFilters(); };
 document.getElementById("btnCols").onclick = openCols;
-function exportPack() {
-  const rows = filtered();
-  const assets = [];
-  const bills = [];
+const EXPORT_HEAD = ["台账编码","合思单据业务场景","合思单据业务类型","合思单据费用类型","单据模板名称","合思来源单号","消费事由","法人实体名称","提交人","提交人部门","收款方/供应商","币种","原币金额","本位币金额","支付金额","核销金额","费用承担部门","关联申请单号","支付方式","收款账户","付款账户（企业账户）","付款方","回单状态","流水号","流水回单附件","付款汇率","收款币种","收款金额","换汇方向","业务日期（支付日期）","会计日期","结账状态","结账时间","结账操作人","金蝶推送状态","金蝶推送时间","推送失败原因","金蝶单据名称","金蝶单据ID","资产编码","资产名称","资产类别","数量","计量单位","资产原值","预计残值","默认使用年限（年）","折旧方法","资产费用承担部门","分配比例（%）","折旧费用项目","明细金蝶单据名称","金蝶单据编码","明细金蝶单据ID","明细推送状态","明细推送时间"];
+function blank(v) {
+  if (v == null || v === "" || v === DASH || v === "-") return "";
+  return String(v);
+}
+function last4(v) {
+  const digits = blank(v).replace(/\D/g, "");
+  return digits ? digits.slice(-4) : "";
+}
+function amt(v) {
+  const s = blank(v);
+  if (!s) return "";
+  const n = Number(s);
+  return Number.isNaN(n) ? s : n.toFixed(2);
+}
+function mainCells(r) {
+  return [
+    r.code, r.scene, r.bizType, r.feeType, r.template, r.source, r.reason, r.org, r.submitter, blank(r.dept), blank(r.payee), r.currency,
+    amt(r.origAmt), amt(r.stdAmt), amt(r.payAmt), amt(r.writeOff), blank(r.costDept), blank(r.applyNo), r.channel,
+    last4(r.recAcc), last4(r.payAcc), blank(r.payer), blank(r.receipt), blank(r.flow),
+    r.receipt === "已回单" ? "有回单" : "",
+    amt(r.rate), blank(r.recCur), amt(r.recAmt), blank(r.fx), blank(r.bizDate), blank(r.accDate), blank(r.closeStatus), blank(r.closeTime), blank(r.closeUser),
+    blank(r.push), blank(r.pushTime), blank(r.fail), blank(r.kdName), blank(r.kdId)
+  ];
+}
+function assetCells(a) {
+  if (!a) return Array(12).fill("");
+  return a.map((v, i) => (i === 5 || i === 6 || i === 10) ? amt(v) : blank(v));
+}
+function kdCells(k) {
+  if (!k) return ["", "", "", "", ""];
+  return [blank(k.name), blank(k.no), blank(k.id), blank(k.status), blank(k.time)];
+}
+function exportLines(rows) {
+  const lines = [];
   rows.forEach(r => {
-    if (r.scene === "固定资产") {
-      r.assets.forEach(a => assets.push({ code: r.code, source: r.source, scene: r.scene, org: r.org, accDate: r.accDate, cells: a }));
-    }
-    if (PUSH_SCENES.has(r.scene)) {
-      const lines = r.kd.length ? r.kd : [{ date: r.accDate, asset: "", name: "-", no: "-", id: "-", status: r.push, time: "-", reason: "-" }];
-      lines.forEach((line, i) => bills.push({ code: r.code, source: r.source, scene: r.scene, org: r.org, asset: line.asset || "", seq: i + 1, line }));
+    const success = (r.kd || []).filter(k => k.status === "推送成功");
+    if (r.scene === "固定资产" && r.assets.length) {
+      r.assets.forEach(a => {
+        const hit = success.find(k => k.asset === a[0]) || null;
+        lines.push({ code: r.code, cells: mainCells(r).concat(assetCells(a), kdCells(hit)) });
+      });
+    } else if (success.length) {
+      success.forEach(k => lines.push({ code: r.code, cells: mainCells(r).concat(assetCells(null), kdCells(k)) }));
+    } else {
+      lines.push({ code: r.code, cells: mainCells(r).concat(assetCells(null), kdCells(null)) });
     }
   });
-  return { rows, assets, bills };
+  return lines;
 }
 function td(v) { return `<td>${v === "" || v == null || v === DASH ? "" : v}</td>`; }
+function fileStamp() {
+  const d = new Date();
+  const p = n => String(n).padStart(2, "0");
+  return `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}`;
+}
 function openExport() {
-  const pack = exportPack();
-  const counts = [pack.rows.length, pack.assets.length, pack.bills.length];
-  if (counts.some(n => n > 20000)) { toast("任一张表超过 2 万行，请缩小筛选范围后再导出"); return; }
-  const ledger = pack.rows.map(r => `<tr>${td(r.code)}${td(r.scene)}${td(r.source)}${td(r.org)}${td(money(r.payAmt, r.currency))}${td(r.bizDate)}${td(r.push)}${td(r.kdName === DASH ? "" : r.kdName)}</tr>`).join("") || `<tr><td colspan="8">无数据</td></tr>`;
-  const asset = pack.assets.map(a => `<tr>${td(a.code)}${td(a.source)}${td(a.org)}${a.cells.map(td).join("")}</tr>`).join("") || `<tr><td colspan="8">本次筛选没有固定资产</td></tr>`;
-  const bill = pack.bills.map(b => `<tr>${td(b.code)}${td(b.source)}${td(b.scene)}${td(b.org)}${td(b.asset)}${td(b.seq)}${td(b.line.date)}${td(b.line.name === "-" ? "" : b.line.name)}${td(b.line.no === "-" ? "" : b.line.no)}${td(b.line.status)}</tr>`).join("") || `<tr><td colspan="8">本次筛选没有需要推送金蝶的台账</td></tr>`;
-  openModal(`<div class="dialog" style="width:1100px"><div class="head"><span>导出预览 · 合思台账.xlsx</span><button class="x" data-close>×</button></div>
+  const lines = exportLines(filtered());
+  if (lines.length > 20000) { toast("超过 2 万行，请缩小筛选范围后再导出"); return; }
+  const previewIdx = [0, 5, 7, 14, 34, 39, 40, 48, 49, 51, 52, 54];
+  let prev = "";
+  let grp = 0;
+  const body = lines.map(line => {
+    if (line.code !== prev) { grp ^= 1; prev = line.code; }
+    return `<tr class="g${grp}">${previewIdx.map(i => td(line.cells[i])).join("")}</tr>`;
+  }).join("") || `<tr><td colspan="${previewIdx.length}">无数据</td></tr>`;
+  const head = previewIdx.map(i => `<th>${EXPORT_HEAD[i]}</th>`).join("");
+  const fileName = `合思台账-${fileStamp()}.xlsx`;
+  openModal(`<div class="dialog" style="width:1100px"><div class="head"><span>导出预览 · ${fileName}</span><button class="x" data-close>×</button></div>
     <div class="bd">
-      <p class="note" style="margin-top:0">一个文件三张表，使用当前筛选。台账不按明细拆行。固定资产明细、金蝶推送明细各自成表，用台账编码对回。下面只预览关键列，下载文件里「合思台账」含列表全部字段。</p>
-      <div class="sheets">
-        <button type="button" class="on" data-sheet="s0">合思台账（${counts[0]}）</button>
-        <button type="button" data-sheet="s1">固定资产明细（${counts[1]}）</button>
-        <button type="button" data-sheet="s2">金蝶推送明细（${counts[2]}）</button>
-      </div>
-      <div id="s0"><table><thead><tr><th>台账编码</th><th>合思单据业务场景</th><th>合思来源单号</th><th>法人实体名称</th><th>支付金额</th><th>业务日期（支付日期）</th><th>金蝶推送状态</th><th>金蝶单据名称</th></tr></thead><tbody>${ledger}</tbody></table></div>
-      <div id="s1" class="hidden"><table><thead><tr><th>台账编码</th><th>合思来源单号</th><th>法人实体名称</th><th>资产编码</th><th>资产名称</th><th>资产类别</th><th>数量</th><th>计量单位</th><th>资产原值</th><th>预计残值</th><th>默认使用年限（年）</th><th>折旧方法</th><th>入账日期</th><th>费用承担部门</th><th>分配比例（%）</th><th>折旧费用项目</th></tr></thead><tbody>${asset}</tbody></table></div>
-      <div id="s2" class="hidden"><table><thead><tr><th>台账编码</th><th>合思来源单号</th><th>合思单据业务场景</th><th>法人实体名称</th><th>资产编码</th><th>序号</th><th>会计日期</th><th>金蝶单据名称</th><th>金蝶单据编码</th><th>推送状态</th></tr></thead><tbody>${bill}</tbody></table></div>
+      <p class="note" style="margin-top:0">一个文件、一张表「合思台账」，共 ${lines.length} 行，使用当前筛选。同一台账编码的主表列内容相同。固定资产按资产明细展开，同一资产多个部门各占一行；该资产已推送成功的金蝶卡片在这些行上相同。金蝶明细只带推送成功的行，待推送、推送中、推送失败不单独占行。没有这两类明细时单据仍占一行，明细列为空。账户只导出后 4 位。同色行是同一张合思单据，下面只预览关键列。</p>
+      <table><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>
     </div>
     <div class="ft"><button class="btn" data-close>关闭</button><button class="btn primary" id="doExport">下载</button></div></div>`);
-  document.querySelectorAll("[data-sheet]").forEach(btn => {
-    btn.onclick = () => {
-      document.querySelectorAll("[data-sheet]").forEach(b => b.classList.toggle("on", b === btn));
-      ["s0", "s1", "s2"].forEach(id => document.getElementById(id).classList.toggle("hidden", id !== btn.dataset.sheet));
-    };
-  });
   document.getElementById("doExport").onclick = () => {
-    toast("已下载合思台账.xlsx：台账 " + counts[0] + " 行，固定资产明细 " + counts[1] + " 行，金蝶推送明细 " + counts[2] + " 行。账户只保留后 4 位。");
+    toast("已下载" + fileName + "：工作表「合思台账」" + lines.length + " 行。同一单据主表列重复，金蝶只含推送成功明细，账户只保留后 4 位。");
   };
 }
 document.getElementById("btnExport").onclick = openExport;
