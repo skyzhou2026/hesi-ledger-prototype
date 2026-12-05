@@ -132,7 +132,7 @@
           <button class="btn" id="btnReset">重置</button>
           <button class="btn green" id="btnExport">导出</button>
           <button class="btn" id="btnCols">编辑表头</button>
-          <button class="btn linkish" id="btnExpand">展开(20项)</button>
+          <button class="btn linkish" id="btnExpand">展开(18项)</button>
         </div>
       </div>
       <div class="table-card">
@@ -159,7 +159,6 @@ const CURRENCY = ["CNY","USD","HKD","EUR"];
 const CHANNELS = ["线下支付","银企直联","支付宝"];
 const RECEIPT = ["已回单","未回单"];
 const FX = ["USD-CNY","CNY-USD","HKD-CNY"];
-const CLOSE = ["未结账","已结账","—"];
 const PUSH = ["—","待推送","推送中","推送成功","推送失败"];
 const PUSH_SCENES = new Set(["换汇【同资金主体】","换汇【不同资金主体】","资金调拨【同资金主体】","资金调拨【不同资金主体】","固定资产"]);
 const SYM = { CNY: "¥", USD: "$", HKD: "HK$", EUR: "€" };
@@ -196,9 +195,6 @@ const COLS = [
   ["fx","换汇方向",false],
   ["bizDate","业务日期（支付日期）",true],
   ["accDate","会计日期",true],
-  ["closeStatus","结账状态",true],
-  ["closeTime","结账时间",false],
-  ["closeUser","结账操作人",false],
   ["push","金蝶推送状态",true],
   ["pushTime","金蝶推送时间",true],
   ["fail","推送失败原因",true],
@@ -224,8 +220,8 @@ const FILTERS = [
   ["costDept","费用承担部门","multi",false,DEPTS],
   ["applyNo","关联申请单号","text",false,"多个单号，逗号分隔","exact"],
   ["channel","支付方式","multi",false,CHANNELS],
-  ["recAcc","收款账户","text",false,"账户名称或账号","fuzzy"],
-  ["payAcc","付款账户（企业账户）","multi",false,["招商银行基本户 ****1234","工商银行一般户 ****7788"]],
+  ["recAcc","收款账户","text",false,"完整账号","exact"],
+  ["payAcc","付款账户（企业账户）","text",false,"完整账号","exact"],
   ["payer","付款方","multi",false,ORGS],
   ["receipt","回单状态","multi",true,RECEIPT],
   ["flow","流水号","text",true,"多个流水号，逗号分隔","exact"],
@@ -234,9 +230,6 @@ const FILTERS = [
   ["fx","换汇方向","multi",false,FX],
   ["bizDate","业务日期（支付日期）","date",true],
   ["accDate","会计日期","date",true],
-  ["closeStatus","结账状态","multi",true,CLOSE],
-  ["closeTime","结账时间","datetime",false],
-  ["closeUser","结账操作人","multi",false,PEOPLE],
   ["push","金蝶推送状态","multi",true,PUSH],
   ["pushTime","金蝶推送时间","datetime",false],
   ["fail","推送失败原因","text",false,"请输入失败原因","fuzzy"],
@@ -249,9 +242,8 @@ const MONEY = { origAmt: "currency", stdAmt: "CNY", payAmt: "currency", writeOff
 function row(p) {
   const merged = Object.assign({
     dept: DASH, payee: DASH, currency: "CNY", origAmt: DASH, stdAmt: DASH, payAmt: DASH, writeOff: DASH,
-    costDept: DASH, applyNo: DASH, channel: "线下支付", recAcc: "****5678", payAcc: "****1234",
+    costDept: DASH, applyNo: DASH, channel: "线下支付", recAcc: "6228480012345678", payAcc: "6222021200001234",
     receipt: "未回单", flow: DASH, rate: "1", fx: DASH,
-    closeStatus: "未结账", closeTime: DASH, closeUser: DASH,
     push: DASH, pushTime: DASH, fail: DASH, kdName: DASH, kdId: DASH, kd: [], assets: []
   }, p);
   if (!Object.prototype.hasOwnProperty.call(p, "payer")) merged.payer = merged.org || DASH;
@@ -267,19 +259,19 @@ const ROWS = [
   row({ code:"HS2026112700000008", scene:"水电摊销单", bizType:"房租及押金、物业及水电费付款", feeType:"日常费用_水电费_电费", template:"费用报销单", source:"B26001088", reason:"深圳办公室5月房租水电", org:ORGS[0], submitter:"王五", dept:"行政部", payee:"深圳XX物业有限公司", origAmt:"860.00", stdAmt:"860.00", payAmt:"860.00", costDept:"行政部", bizDate:"2026-11-27" }),
   row({ code:"HS2026112700000007", scene:"大额预付", bizType:"供应商采购", feeType:"预付_货款", template:"付款单", source:"F26000044", reason:"明华科技大额预付款", org:ORGS[0], submitter:"赵六", dept:"采购部", payee:"明华科技有限公司", origAmt:"200000.00", stdAmt:"200000.00", payAmt:"200000.00", costDept:"采购部", bizDate:"2026-11-27", receipt:"已回单", flow:"FT202611270044" }),
   row({ code:"HS2026112600000006", scene:"理财", bizType:"其他", feeType:"理财_银行理财", template:"付款单", source:"F26000031", reason:"购买银行理财产品", org:ORGS[1], submitter:"张三", dept:"财务部", payee:"招商银行理财专户", origAmt:"1000000.00", stdAmt:"1000000.00", payAmt:"1000000.00", costDept:"财务部", bizDate:"2026-11-26", receipt:"已回单", flow:"FT202611260031" }),
-  row({ code:"HS2026112800000005", scene:"换汇【同资金主体】", bizType:"其他", feeType:"资金_换汇", template:"换汇付款单", source:"F26000091", reason:"美元换人民币", org:ORGS[0], submitter:"张三", dept:"财务部", payee:ORGS[0], currency:"USD", origAmt:"100.00", stdAmt:"715.00", payAmt:"100.00", costDept:"财务部", rate:"7.15", recCur:"CNY", recAmt:"715.00", fx:"USD-CNY", bizDate:"2026-11-28", accDate:"2026-11-28", closeStatus:"未结账", push:"待推送", receipt:"已回单", flow:"FT202611280091", kd:[{ date:"2026-11-28", name:"-", no:"-", id:"-", status:"待推送", time:"-", reason:"-" }] }),
-  row({ code:"HS2026112500000004", scene:"换汇【不同资金主体】", bizType:"其他", feeType:"资金_换汇", template:"换汇付款单", source:"F26000077", reason:"深圳付上海收", org:ORGS[0], submitter:"李四", dept:"财务部", payee:ORGS[1], currency:"USD", origAmt:"200.00", stdAmt:"1424.00", payAmt:"200.00", costDept:"财务部", rate:"7.12", recCur:"CNY", recAmt:"1424.00", fx:"USD-CNY", bizDate:"2026-11-25", accDate:"2026-11-25", closeStatus:"未结账", push:"推送失败", pushTime:"2026-11-25 18:02:11", fail:"收款侧未成功：收款账户在金蝶不存在", kdName:"资金调拨付款单", kdId:"100881", receipt:"已回单", flow:"FT202611250077", kd:[
+  row({ code:"HS2026112800000005", scene:"换汇【同资金主体】", bizType:"其他", feeType:"资金_换汇", template:"换汇付款单", source:"F26000091", reason:"美元换人民币", org:ORGS[0], submitter:"张三", dept:"财务部", payee:ORGS[0], currency:"USD", origAmt:"100.00", stdAmt:"715.00", payAmt:"100.00", costDept:"财务部", rate:"7.15", recCur:"CNY", recAmt:"715.00", fx:"USD-CNY", bizDate:"2026-11-28", accDate:"2026-11-28", push:"待推送", receipt:"已回单", flow:"FT202611280091", kd:[{ date:"2026-11-28", name:"-", no:"-", id:"-", status:"待推送", time:"-", reason:"-" }] }),
+  row({ code:"HS2026112500000004", scene:"换汇【不同资金主体】", bizType:"其他", feeType:"资金_换汇", template:"换汇付款单", source:"F26000077", reason:"深圳付上海收", org:ORGS[0], submitter:"李四", dept:"财务部", payee:ORGS[1], currency:"USD", origAmt:"200.00", stdAmt:"1424.00", payAmt:"200.00", costDept:"财务部", rate:"7.12", recCur:"CNY", recAmt:"1424.00", fx:"USD-CNY", bizDate:"2026-11-25", accDate:"2026-11-25", push:"推送失败", pushTime:"2026-11-25 18:02:11", fail:"收款侧未成功：收款账户在金蝶不存在", kdName:"资金调拨付款单", kdId:"100881", receipt:"已回单", flow:"FT202611250077", kd:[
     { date:"2026-11-25", name:"资金调拨付款单", no:"ZJDB000881", id:"100881", status:"推送成功", time:"2026-11-25 18:01:40", reason:"-" },
     { date:"2026-11-25", name:"-", no:"-", id:"-", status:"推送失败", time:"2026-11-25 18:02:11", reason:"收款侧未成功：收款账户在金蝶不存在" }
   ] }),
-  row({ code:"HS2026112400000003", scene:"资金调拨【同资金主体】", bizType:"其他", feeType:"资金_内部调拨", template:"资金调拨付款单", source:"F26000066", reason:"基本户转一般户", org:ORGS[0], submitter:"王五", dept:"财务部", payee:ORGS[0], origAmt:"50000.00", stdAmt:"50000.00", payAmt:"50000.00", costDept:"财务部", rate:"1", recCur:"CNY", recAmt:"50000.00", bizDate:"2026-11-24", accDate:"2026-11-24", closeStatus:"已结账", closeTime:"2026-12-03 10:15:22", closeUser:"李四", push:"推送成功", pushTime:"2026-11-24 11:06:02", kdName:"银行转账单", kdId:"100234", receipt:"已回单", flow:"FT202611240066", kd:[
+  row({ code:"HS2026112400000003", scene:"资金调拨【同资金主体】", bizType:"其他", feeType:"资金_内部调拨", template:"资金调拨付款单", source:"F26000066", reason:"基本户转一般户", org:ORGS[0], submitter:"王五", dept:"财务部", payee:ORGS[0], origAmt:"50000.00", stdAmt:"50000.00", payAmt:"50000.00", costDept:"财务部", rate:"1", recCur:"CNY", recAmt:"50000.00", bizDate:"2026-11-24", accDate:"2026-11-24", push:"推送成功", pushTime:"2026-11-24 11:06:02", kdName:"银行转账单", kdId:"100234", receipt:"已回单", flow:"FT202611240066", kd:[
     { date:"2026-11-24", name:"银行转账单", no:"YHZZ000234", id:"100234", status:"推送成功", time:"2026-11-24 11:06:02", reason:"-" }
   ] }),
-  row({ code:"HS2026112300000002", scene:"资金调拨【不同资金主体】", bizType:"其他", feeType:"资金_内部调拨", template:"资金调拨付款单", source:"F26000052", reason:"深圳调上海", org:ORGS[0], submitter:"赵六", dept:"财务部", payee:ORGS[1], origAmt:"80000.00", stdAmt:"80000.00", payAmt:"80000.00", costDept:"财务部", rate:"1", recCur:"CNY", recAmt:"80000.00", bizDate:"2026-11-23", accDate:"2026-11-23", closeStatus:"未结账", push:"推送成功", pushTime:"2026-11-23 16:01:20", kdName:"资金调拨付款单、资金调拨收款单", kdId:"100301、100302", receipt:"已回单", flow:"FT202611230052", kd:[
+  row({ code:"HS2026112300000002", scene:"资金调拨【不同资金主体】", bizType:"其他", feeType:"资金_内部调拨", template:"资金调拨付款单", source:"F26000052", reason:"深圳调上海", org:ORGS[0], submitter:"赵六", dept:"财务部", payee:ORGS[1], origAmt:"80000.00", stdAmt:"80000.00", payAmt:"80000.00", costDept:"财务部", rate:"1", recCur:"CNY", recAmt:"80000.00", bizDate:"2026-11-23", accDate:"2026-11-23", push:"推送成功", pushTime:"2026-11-23 16:01:20", kdName:"资金调拨付款单、资金调拨收款单", kdId:"100301、100302", receipt:"已回单", flow:"FT202611230052", kd:[
     { date:"2026-11-23", name:"资金调拨付款单", no:"ZJDB000301", id:"100301", status:"推送成功", time:"2026-11-23 16:01:02", reason:"-" },
     { date:"2026-11-23", name:"资金调拨收款单", no:"ZJDB000302", id:"100302", status:"推送成功", time:"2026-11-23 16:01:20", reason:"-" }
   ] }),
-  row({ code:"HS2026112200000001", scene:"固定资产", bizType:"设备及工程款付款", feeType:"资产_电子设备_笔记本电脑", template:"固定资产报销单", source:"B26000901", reason:"研发笔记本", org:ORGS[0], submitter:"张三", dept:"财务部", payee:"联想科技有限公司", origAmt:"11399.00", stdAmt:"11399.00", payAmt:"11399.00", costDept:"研发部", bizDate:"2026-11-22", accDate:"2026-11-22", closeStatus:"未结账", push:"推送失败", pushTime:"2026-11-22 19:10:08", fail:"未达到推送条件：资产类别", kdName:"资产卡片", kdId:"200011", receipt:"已回单", flow:"FT202611220001", kd:[
+  row({ code:"HS2026112200000001", scene:"固定资产", bizType:"设备及工程款付款", feeType:"资产_电子设备_笔记本电脑", template:"固定资产报销单", source:"B26000901", reason:"研发笔记本", org:ORGS[0], submitter:"张三", dept:"财务部", payee:"联想科技有限公司", origAmt:"11399.00", stdAmt:"11399.00", payAmt:"11399.00", costDept:"研发部", bizDate:"2026-11-22", accDate:"2026-11-22", push:"推送失败", pushTime:"2026-11-22 19:10:08", fail:"未达到推送条件：资产类别", kdName:"资产卡片", kdId:"200011", receipt:"已回单", flow:"FT202611220001", kd:[
     { date:"2026-11-22", asset:"FA-2026-001", name:"资产卡片", no:"HS2026112200000001-FA-2026-001", id:"200011", status:"推送成功", time:"2026-11-22 19:08:01", reason:"-" },
     { date:"2026-11-22", asset:"FA-2026-002", name:"-", no:"-", id:"-", status:"推送失败", time:"2026-11-22 19:10:08", reason:"未达到推送条件：资产类别" }
   ], assets:[
@@ -419,7 +411,7 @@ function renderFilters() {
       renderFilters();
     };
   });
-  document.getElementById("btnExpand").textContent = expanded ? "收起" : "展开(20项)";
+  document.getElementById("btnExpand").textContent = expanded ? "收起" : "展开(" + FILTERS.filter(f => !f[3]).length + "项)";
 }
 
 function visibleCols() { return colState.filter(c => c.show); }
@@ -561,14 +553,10 @@ document.getElementById("btnQuery").onclick = () => { applied = JSON.parse(JSON.
 document.getElementById("btnReset").onclick = () => { draft = {}; applied = {}; page = 1; openDrop = ""; renderFilters(); renderGrid(); };
 document.getElementById("btnExpand").onclick = () => { expanded = !expanded; openDrop = ""; renderFilters(); };
 document.getElementById("btnCols").onclick = openCols;
-const EXPORT_HEAD = ["台账编码","合思单据业务场景","合思单据业务类型","合思单据费用类型","单据模板名称","合思来源单号","消费事由","法人实体名称","提交人","提交人部门","收款方/供应商","币种","原币金额","本位币金额","支付金额","核销金额","费用承担部门","关联申请单号","支付方式","收款账户","付款账户（企业账户）","付款方","回单状态","流水号","流水回单附件","付款汇率","收款币种","收款金额","换汇方向","业务日期（支付日期）","会计日期","结账状态","结账时间","结账操作人","金蝶推送状态","金蝶推送时间","推送失败原因","金蝶单据名称","金蝶单据ID","资产编码","资产名称","资产类别","数量","计量单位","资产原值","预计残值","默认使用年限（年）","折旧方法","资产费用承担部门","分配比例（%）","折旧费用项目","明细金蝶单据名称","金蝶单据编码","明细金蝶单据ID","明细推送状态","明细推送时间"];
+const EXPORT_HEAD = ["台账编码","合思单据业务场景","合思单据业务类型","合思单据费用类型","单据模板名称","合思来源单号","消费事由","法人实体名称","提交人","提交人部门","收款方/供应商","币种","原币金额","本位币金额","支付金额","核销金额","费用承担部门","关联申请单号","支付方式","收款账户","付款账户（企业账户）","付款方","回单状态","流水号","流水回单附件","付款汇率","收款币种","收款金额","换汇方向","业务日期（支付日期）","会计日期","金蝶推送状态","金蝶推送时间","推送失败原因","金蝶单据名称","金蝶单据ID","资产编码","资产名称","资产类别","数量","计量单位","资产原值","预计残值","默认使用年限（年）","折旧方法","资产费用承担部门","分配比例（%）","折旧费用项目","明细金蝶单据名称","金蝶单据编码","明细金蝶单据ID","明细推送状态","明细推送时间"];
 function blank(v) {
   if (v == null || v === "" || v === DASH || v === "-") return "";
   return String(v);
-}
-function last4(v) {
-  const digits = blank(v).replace(/\D/g, "");
-  return digits ? digits.slice(-4) : "";
 }
 function amt(v) {
   const s = blank(v);
@@ -580,9 +568,9 @@ function mainCells(r) {
   return [
     r.code, r.scene, r.bizType, r.feeType, r.template, r.source, r.reason, r.org, r.submitter, blank(r.dept), blank(r.payee), r.currency,
     amt(r.origAmt), amt(r.stdAmt), amt(r.payAmt), amt(r.writeOff), blank(r.costDept), blank(r.applyNo), r.channel,
-    last4(r.recAcc), last4(r.payAcc), blank(r.payer), blank(r.receipt), blank(r.flow),
+    blank(r.recAcc), blank(r.payAcc), blank(r.payer), blank(r.receipt), blank(r.flow),
     r.receipt === "已回单" ? "有回单" : "",
-    amt(r.rate), blank(r.recCur), amt(r.recAmt), blank(r.fx), blank(r.bizDate), blank(r.accDate), blank(r.closeStatus), blank(r.closeTime), blank(r.closeUser),
+    amt(r.rate), blank(r.recCur), amt(r.recAmt), blank(r.fx), blank(r.bizDate), blank(r.accDate),
     blank(r.push), blank(r.pushTime), blank(r.fail), blank(r.kdName), blank(r.kdId)
   ];
 }
@@ -620,7 +608,7 @@ function fileStamp() {
 function openExport() {
   const lines = exportLines(filtered());
   if (lines.length > 20000) { toast("超过 2 万行，请缩小筛选范围后再导出"); return; }
-  const previewIdx = [0, 5, 7, 14, 34, 39, 40, 48, 49, 51, 52, 54];
+  const previewIdx = [0, 5, 7, 14, 31, 36, 37, 45, 46, 48, 49, 51];
   let prev = "";
   let grp = 0;
   const body = lines.map(line => {
@@ -631,12 +619,12 @@ function openExport() {
   const fileName = `合思台账-${fileStamp()}.xlsx`;
   openModal(`<div class="dialog" style="width:1100px"><div class="head"><span>导出预览 · ${fileName}</span><button class="x" data-close>×</button></div>
     <div class="bd">
-      <p class="note" style="margin-top:0">一个文件、一张表「合思台账」，共 ${lines.length} 行，使用当前筛选。同一台账编码的主表列内容相同。固定资产按资产明细展开，同一资产多个部门各占一行；该资产已推送成功的金蝶卡片在这些行上相同。金蝶明细只带推送成功的行，待推送、推送中、推送失败不单独占行。没有这两类明细时单据仍占一行，明细列为空。账户只导出后 4 位。同色行是同一张合思单据，下面只预览关键列。</p>
+      <p class="note" style="margin-top:0">一个文件、一张表「合思台账」，共 ${lines.length} 行，使用当前筛选。同一台账编码的主表列内容相同。固定资产按资产明细展开，同一资产多个部门各占一行；该资产已推送成功的金蝶卡片在这些行上相同。金蝶明细只带推送成功的行，待推送、推送中、推送失败不单独占行。没有这两类明细时单据仍占一行，明细列为空。收款账户、付款账户导出完整账号。同色行是同一张合思单据，下面只预览关键列。</p>
       <table><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>
     </div>
     <div class="ft"><button class="btn" data-close>关闭</button><button class="btn primary" id="doExport">下载</button></div></div>`);
   document.getElementById("doExport").onclick = () => {
-    toast("已下载" + fileName + "：工作表「合思台账」" + lines.length + " 行。同一单据主表列重复，金蝶只含推送成功明细，账户只保留后 4 位。");
+    toast("已下载" + fileName + "：工作表「合思台账」" + lines.length + " 行。同一单据主表列重复，金蝶只含推送成功明细，账户为完整账号。");
   };
 }
 document.getElementById("btnExport").onclick = openExport;
